@@ -1,153 +1,78 @@
-# 🏠 Boston Housing — Exploratory Data Analysis
+# 🏠 Boston Housing: Exploratory Data Analysis & Baseline Models
 
- End-to-end EDA pipeline for the Boston Housing dataset built in Python. The notebook walks through data loading, quality assessment, cleaning, outlier detection, and univariate/bivariate analysis, finishing with a structured insights summary and actionable next steps for modelling.
+![CI](https://github.com/ThatoMaja-DataScience/boston-housing-eda/actions/workflows/ci.yml/badge.svg)
 
----
+An end-to-end analysis of what drives home values in the classic Boston Housing dataset: data quality checks,
+cleaning, outlier profiling, univariate and bivariate analysis, then **cross-validated baseline models** that turn
+the EDA's findings into measured predictive performance.
 
-## 📋 Table of Contents
+The analysis code is a tested Python package (`src/boston_eda/`); the notebook narrates the results and runs
+top to bottom in CI.
 
-- [Overview](#overview)
-- [Dataset](#dataset)
-- [Project Structure](#project-structure)
-- [EDA Pipeline](#eda-pipeline)
-- [Key Findings](#key-findings)
-- [Requirements](#requirements)
-- [Usage](#usage)
-- [Output Plots](#output-plots)
-- [Next Steps](#next-steps)
+## Key findings
 
----
-
-## Overview
-
-This project provides a reproducible, well-documented EDA workflow that can serve as a baseline for regression modelling tasks. Each section is implemented as a standalone Python function, making the pipeline modular and easy to extend.
-
----
-
-## Dataset
-
-**File:** `HousingData.csv`  
-**Target:** `MEDV` — Median value of owner-occupied homes in $1,000s
-
-| Feature | Description |
+| | |
 |---|---|
-| `CRIM` | Per capita crime rate by town |
-| `ZN` | Proportion of residential land zoned for large lots |
-| `INDUS` | Proportion of non-retail business acres per town |
-| `CHAS` | Charles River dummy variable (1 = bounds river) |
-| `NOX` | Nitric oxide concentration (parts per 10 million) |
-| `RM` | Average number of rooms per dwelling |
-| `AGE` | Proportion of owner-occupied units built before 1940 |
-| `DIS` | Weighted distances to Boston employment centres |
-| `RAD` | Index of accessibility to radial highways |
-| `TAX` | Full-value property-tax rate per $10,000 |
-| `PTRATIO` | Pupil-teacher ratio by town |
-| `B` | 1000(Bk − 0.63)² where Bk = proportion of Black residents |
-| `LSTAT` | Percentage of lower-status population |
-| `MEDV` | **Target** — Median home value in $1,000s |
+| Strongest drivers of price | **LSTAT** (r = −0.74) and **RM** (r = +0.70), confirmed by permutation importance |
+| Best model (5-fold CV) | **Gradient Boosting: R² 0.90, RMSE $2.87k**, 41% lower error than linear regression (RMSE $4.88k) |
+| Mean baseline | RMSE $9.18k, the bar every model must clear |
+| Race-derived feature `B` | Excluded; adding it changes RMSE by ≤ $0.04k for every model |
+| Data caveat | `MEDV` is **censored at $50k** (16 homes), so true values above the cap are unknown |
 
----
+![Model comparison](reports/figures/07_model_comparison.png)
 
-## Project Structure
+| | |
+|---|---|
+| ![Predicted vs actual](reports/figures/08_predicted_vs_actual.png) | ![Permutation importance](reports/figures/09_permutation_importance.png) |
 
-```
-├── Exploratory_Data_Analysis.ipynb   # Main notebook
-├── requirements.txt                  # Dependencies
-├── HousingData.csv                   # Dataset (download separately)
-├── outputs/                          # Auto-generated plots
-│   ├── 01_missing_values_heatmap.png
-│   ├── 02_boxplots_all_features.png
-│   ├── 03_histograms_kde_all_features.png
-│   ├── 04_correlation_matrix.png
-│   ├── 05_scatter_top_features.png
-│   └── 06_categorical_analysis.png
-└── README.md
-```
+## What's in the analysis
 
----
+| Section | What it does |
+|---|---|
+| 1. Load | Reads the CSV and reports shape and memory use |
+| 2. Data quality | Types, missing-value report and heatmap, duplicate check |
+| 3. Cleaning | Median imputation (robust to skew), de-duplication |
+| 4. Outliers | IQR fences per feature; outliers flagged, not dropped |
+| 5. Distributions | Histograms + KDE, skewness classification |
+| 6. Relationships | Correlation heatmap, top-feature scatter plots with trend lines |
+| 7. Grouped analysis | Price by river adjacency (`CHAS`) and highway access (`RAD`) |
+| 8. Summary | Auto-generated key insights |
+| 9. Modelling | Mean baseline, Linear Regression, Ridge + log features, Random Forest and Gradient Boosting on identical CV folds; with/without `B` comparison; predicted-vs-actual and permutation importance |
 
-## EDA Pipeline
+![Correlation matrix](reports/figures/04_correlation_matrix.png)
 
-The notebook is structured as a sequential pipeline of eight modular functions:
-
-1. **Data Loading** — Reads the CSV and reports shape, memory usage, and a data preview.
-2. **Data Quality Assessment** — Checks data types, missing values, and duplicate rows; renders a missing-values heatmap.
-3. **Data Cleaning** — Imputes numerical columns with the median (robust to outliers) and categorical columns with the mode; drops exact duplicate rows.
-4. **Outlier Detection** — Applies the IQR method to flag outliers per feature; renders boxplots for all features. Outliers are *flagged, not removed*, since extreme housing values can be legitimate.
-5. **Univariate Analysis** — Plots histograms with KDE overlays and annotates mean/median for every numerical feature; reports skewness for each.
-6. **Bivariate Analysis** — Generates a Pearson correlation heatmap and scatter plots with regression trend lines for the top-4 features most correlated with `MEDV`.
-7. **Categorical / Grouped Analysis** — Compares `MEDV` distributions across the `CHAS` binary variable and visualises the `RAD` highway accessibility index frequency.
-8. **EDA Summary & Key Insights** — Prints a structured report covering strongest predictors, outlier flags, distribution shapes, the Charles River premium, and multicollinearity warnings.
-
----
-
-## Key Findings
-
-- **Strongest positive predictor:** `RM` (rooms per dwelling) — more rooms correlates strongly with higher home values.
-- **Strongest negative predictors:** `LSTAT` (lower-status population %) and `NOX` (pollution) — both correlate with lower `MEDV`.
-- **Charles River premium:** Homes adjacent to the Charles River (`CHAS = 1`) command a meaningfully higher median value than non-adjacent properties.
-- **Skewed features:** `CRIM`, `ZN`, and `B` show strong right skew — log-transformation is recommended before modelling.
-- **Multicollinearity:** `TAX` and `RAD` are highly correlated (r ≈ 0.91), which may destabilise linear regression models. Regularisation (Ridge/Lasso) is advised.
-
----
-
-## Requirements
-
-```
-Python >= 3.8
-numpy
-pandas
-matplotlib
-seaborn
-scipy
-```
-
-Install dependencies:
+## Run it
 
 ```bash
+git clone https://github.com/ThatoMaja-DataScience/boston-housing-eda.git
+cd boston-housing-eda
 pip install -r requirements.txt
+
+jupyter notebook Exploratory_Data_Analysis.ipynb     # narrated analysis
+python -m pytest -q                                   # tests
+PYTHONPATH=src python -m boston_eda.modelling         # models only
 ```
 
----
+## Project structure
 
-## Usage
-
-1. Clone the repository, then download `HousingData.csv` from Kaggle ([Boston Housing Dataset](https://www.kaggle.com/datasets/altavish/boston-housing-dataset)) and place it in the root directory.
-2. Open `Exploratory_Data_Analysis.ipynb` in Jupyter or VS Code.
-3. Run all cells — the pipeline executes automatically via `main()`.
-4. All plots are saved to the `outputs/` directory.
-
-```bash
-jupyter notebook Exploratory_Data_Analysis.ipynb
+```
+├── Exploratory_Data_Analysis.ipynb   # narrated, executed notebook
+├── src/boston_eda/
+│   ├── eda.py                        # sections 1-8
+│   └── modelling.py                  # section 9: CV models, plots
+├── data/boston_house_prices.csv      # 506 rows x 14 columns
+├── reports/figures/                  # all generated charts
+├── tests/                            # pytest
+└── .github/workflows/ci.yml          # tests + notebook execution on every push
 ```
 
----
+## Dataset & ethics note
 
-## Output Plots
-
-| File | Description |
-|---|---|
-| `01_missing_values_heatmap.png` | Heatmap showing location of missing values |
-| `02_boxplots_all_features.png` | Boxplots for outlier visualisation across all features |
-| `03_histograms_kde_all_features.png` | Histograms + KDE overlays for all numerical features |
-| `04_correlation_matrix.png` | Pearson correlation heatmap (lower triangle) |
-| `05_scatter_top_features.png` | Scatter plots + regression lines for top-4 predictors |
-| `06_categorical_analysis.png` | MEDV by CHAS and RAD frequency distribution |
-
----
-
-## Dataset note
-
-The Boston Housing data (1978) includes the feature `B`, which was derived from the racial composition of each town. It is analysed here for completeness only; scikit-learn removed this dataset in v1.2 for that reason, and a production model should exclude `B` or use a modern alternative such as the California Housing dataset.
-
----
-
-## Next Steps
-
-- **Feature Engineering:** Log-transform right-skewed features (`CRIM`, `ZN`, `B`) to improve model fit.
-- **Modelling:** Start with a Linear Regression baseline, then benchmark against Random Forest and XGBoost for non-linear patterns.
-- **Validation:** Use k-fold cross-validation (k = 5 or 10) to ensure robust evaluation.
-- **Metrics:** Evaluate on a held-out test set using RMSE, MAE, and R².
+Harrison & Rubinfeld (1978), *Hedonic prices and the demand for clean air*. The copy in `data/` is the one
+scikit-learn shipped until v1.2 (BSD-3 licence). The dataset contains `B`, a feature derived from the racial
+composition of each town. scikit-learn removed the dataset for that reason. Here `B` is profiled in the EDA
+for transparency but **excluded from all models**, and section 9 shows it adds no predictive value. For new work,
+the California Housing dataset is the recommended modern alternative.
 
 ---
 
