@@ -52,7 +52,8 @@ This project provides a reproducible, well-documented EDA workflow that can serv
 
 ```
 ├── Exploratory_Data_Analysis.ipynb   # Main notebook
-├── HousingData.csv                   # Dataset
+├── requirements.txt                  # Dependencies
+├── HousingData.csv                   # Dataset (download separately)
 ├── outputs/                          # Auto-generated plots
 │   ├── 01_missing_values_heatmap.png
 │   ├── 02_boxplots_all_features.png
@@ -104,14 +105,14 @@ scipy
 Install dependencies:
 
 ```bash
-pip install numpy pandas matplotlib seaborn scipy
+pip install -r requirements.txt
 ```
 
 ---
 
 ## Usage
 
-1. Clone the repository and place `HousingData.csv` in the root directory.
+1. Clone the repository, then download `HousingData.csv` from Kaggle ([Boston Housing Dataset](https://www.kaggle.com/datasets/altavish/boston-housing-dataset)) and place it in the root directory.
 2. Open `Exploratory_Data_Analysis.ipynb` in Jupyter or VS Code.
 3. Run all cells — the pipeline executes automatically via `main()`.
 4. All plots are saved to the `outputs/` directory.
@@ -135,9 +136,19 @@ jupyter notebook Exploratory_Data_Analysis.ipynb
 
 ---
 
+## Dataset note
+
+The Boston Housing data (1978) includes the feature `B`, which was derived from the racial composition of each town. It is analysed here for completeness only; scikit-learn removed this dataset in v1.2 for that reason, and a production model should exclude `B` or use a modern alternative such as the California Housing dataset.
+
+---
+
 ## Next Steps
 
 - **Feature Engineering:** Log-transform right-skewed features (`CRIM`, `ZN`, `B`) to improve model fit.
 - **Modelling:** Start with a Linear Regression baseline, then benchmark against Random Forest and XGBoost for non-linear patterns.
 - **Validation:** Use k-fold cross-validation (k = 5 or 10) to ensure robust evaluation.
 - **Metrics:** Evaluate on a held-out test set using RMSE, MAE, and R².
+
+---
+
+*Author: Thato Maja*
