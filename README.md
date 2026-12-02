@@ -1,4 +1,4 @@
-# 🏠 Boston Housing: Exploratory Data Analysis & Baseline Models
+#  Boston Housing: Exploratory Data Analysis & Baseline Models
 
 ![CI](https://github.com/ThatoMaja-DataScience/boston-housing-eda/actions/workflows/ci.yml/badge.svg)
 
